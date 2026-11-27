@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Global wholesale storefront configuration and payment settings.",
+      "type": "object",
+      "properties": {
+        "storeOpen": { "type": "boolean", "description": "Whether the store is open for wholesale ordering" },
+        "bulkThreshold": { "type": "integer", "description": "Minimum cup quantity for bulk discount" },
+        "upiId": { "type": "string", "description": "Store UPI ID for QR and UPI app payments" },
+        "whatsappNumber": { "type": "string", "description": "Store WhatsApp number for order forwarding" },
+        "minOrderValue": { "type": "integer", "description": "Minimum order value in INR" },
+        "deliveryFee": { "type": "integer", "description": "Delivery fee in INR" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last settings update" }
+      },
+      "required": ["storeOpen", "bulkThreshold", "upiId", "whatsappNumber", "minOrderValue", "deliveryFee", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Dairy catalog product with wholesale pricing and live stock count.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product title" },
+        "subtitle": { "type": "string", "description": "Product slogan" },
+        "retailPrice": { "type": "integer", "description": "Base retail unit price" },
+        "wholesalePrice": { "type": "integer", "description": "Standard wholesale unit price" },
+        "bulkDiscountPrice": { "type": "integer", "description": "Discounted wholesale unit price when meeting bulk threshold" },
+        "hasBulkDiscount": { "type": "boolean", "description": "Whether bulk discount pricing applies" },
+        "inStock": { "type": "boolean", "description": "Whether product is marked available" },
+        "stockQuantity": { "type": "integer", "description": "Remaining stock in cups" },
+        "imageKey": { "type": "string", "description": "Local drawable asset key" },
+        "sortOrder": { "type": "integer", "description": "Catalog display order" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last product update" }
+      },
+      "required": ["name", "subtitle", "retailPrice", "wholesalePrice", "bulkDiscountPrice", "hasBulkDiscount", "inStock", "stockQuantity", "imageKey", "sortOrder", "updatedAt"]
+    },
+    "Shopkeeper": {
+      "title": "Shopkeeper",
+      "description": "Shopkeeper profile scoped to authenticated Google user UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Google UID" },
+        "phoneNumber": { "type": "string", "description": "Shopkeeper 10-digit mobile number" },
+        "shopName": { "type": "string", "description": "Shop or store name" },
+        "contactName": { "type": "string", "description": "Owner or contact person name" },
+        "deliveryAddress": { "type": "string", "description": "Street delivery address" },
+        "locality": { "type": "string", "description": "Locality or area" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "phoneNumber", "shopName", "contactName", "deliveryAddress", "locality", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Wholesale order placed online by a shopkeeper and managed by Owner/Staff.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated shopkeeper Google UID" },
+        "customerType": { "type": "string", "enum": ["WHOLESALE", "RETAIL"], "description": "Customer tier" },
+        "customerName": { "type": "string", "description": "Shop name" },
+        "customerPhone": { "type": "string", "description": "Shopkeeper phone number" },
+        "deliveryAddress": { "type": "string", "description": "Full delivery address" },
+        "items": { "type": "array", "description": "Native list of line-item maps" },
+        "subtotal": { "type": "integer", "description": "Order subtotal in INR" },
+        "deliveryFee": { "type": "integer", "description": "Delivery fee in INR" },
+        "totalAmount": { "type": "integer", "description": "Grand total in INR" },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "COD"], "description": "Selected payment method" },
+        "upiRefNumber": { "type": "string", "description": "UPI transaction reference ID" },
+        "upiConfirmedCheck": { "type": "boolean", "description": "Customer confirmation of UPI transfer" },
+        "paymentStatus": { "type": "string", "enum": ["UPI_VERIFY", "COD_PENDING", "PAID_CASH", "PAID_UPI"], "description": "Payment verification status" },
+        "confirmedBy": { "type": "string", "description": "Staff/Owner who confirmed payment" },
+        "confirmedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when payment was confirmed" },
+        "orderStatus": { "type": "string", "enum": ["NEW", "ACCEPTED", "OUT_FOR_DELIVERY", "DELIVERED", "REJECTED", "CANCELLED"], "description": "Fulfillment status" },
+        "adminResponseNote": { "type": "string", "description": "Admin/Staff or customer cancellation note" },
+        "stockRestored": { "type": "boolean", "description": "Whether Owner restored product stock after cancellation" },
+        "respondedBy": { "type": "string", "description": "Staff/Owner or Customer who updated order status" },
+        "respondedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest order response" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when order was placed" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest order update" }
+      },
+      "required": ["userId", "customerType", "customerName", "customerPhone", "deliveryAddress", "items", "subtotal", "deliveryFee", "totalAmount", "paymentMethod", "upiRefNumber", "upiConfirmedCheck", "paymentStatus", "orderStatus", "adminResponseNote", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Owner and Delivery Staff roster managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Staff or Owner display name" },
+        "phoneNumber": { "type": "string", "description": "10-digit mobile number" },
+        "pin": { "type": "string", "description": "4-6 digit access PIN" },
+        "role": { "type": "string", "enum": ["OWNER", "STAFF"], "description": "Role permission level" },
+        "inviteHash": { "type": "string", "description": "SHA-256 hash of phone_pin for mobile login claim" },
+        "pinInviteHash": { "type": "string", "description": "Legacy PIN hash field (unused for public invites)" },
+        "allowedEmail": { "type": "string", "description": "Optional verified Google email restricting team access to a specific account" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["name", "phoneNumber", "pin", "role", "inviteHash", "pinInviteHash", "createdAt", "updatedAt"]
+    },
+    "TeamInvite": {
+      "title": "TeamInvite",
+      "description": "Unlistable hashed claim ticket enabling added Staff/Owners to authenticate on authorized devices.",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "description": "Referenced StaffMember document ID" },
+        "name": { "type": "string", "description": "Member display name" },
+        "phoneNumber": { "type": "string", "description": "Member mobile number" },
+        "allowedEmail": { "type": "string", "description": "Optional verified Google email restricting who can claim this invite" },
+        "role": { "type": "string", "enum": ["OWNER", "STAFF"], "description": "Granted role" },
+        "active": { "type": "boolean", "description": "Whether invite is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["memberId", "name", "phoneNumber", "role", "active", "createdAt", "updatedAt"]
+    },
+    "TeamAccess": {
+      "title": "TeamAccess",
+      "description": "Active RBAC session grant bound to a signed-in Google UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Signed-in Google UID" },
+        "memberId": { "type": "string", "description": "StaffMember document ID" },
+        "accessKey": { "type": "string", "description": "Validated TeamInvite key used to claim access" },
+        "name": { "type": "string", "description": "Member display name" },
+        "role": { "type": "string", "enum": ["OWNER", "STAFF"], "description": "Granted role" },
+        "active": { "type": "boolean", "description": "Whether session grant is active" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "memberId", "accessKey", "name", "role", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/store_config/{configId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Storewide wholesale configuration document"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Wholesale dairy product catalog and live stock counts"
+    },
+    "/shopkeepers/{userId}": {
+      "schema": { "$ref": "#/entities/Shopkeeper" },
+      "description": "Private shopkeeper profile isolated per authenticated Google UID"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Online wholesale orders synced across shopkeeper, staff, and owner phones"
+    },
+    "/staff_members/{memberId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Owner-managed roster of Owners and Delivery Staff"
+    },
+    "/team_invites/{accessKey}": {
+      "schema": { "$ref": "#/entities/TeamInvite" },
+      "description": "Hashed claim tickets for Staff and Owner login on other devices"
+    },
+    "/team_access/{userId}": {
+      "schema": { "$ref": "#/entities/TeamAccess" },
+      "description": "Verified RBAC role grants bound to authenticated Google UIDs"
+    }
+  }
+}

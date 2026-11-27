@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="196dp"
+    android:viewportWidth="280"
+    android:viewportHeight="196">
+
+    <!-- Letter K: Outer magenta border -->
+    <path
+        android:fillColor="#B84C7B"
+        android:strokeColor="#A63E6B"
+        android:strokeWidth="12"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M14,14 L78,14 L78,84 L106,12 L162,24 L112,116 L154,166 L104,186 L78,144 L78,180 L14,180 Z" />
+
+    <!-- Letter K: Crisp white inner outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M14,14 L78,14 L78,84 L106,12 L162,24 L112,116 L154,166 L104,186 L78,144 L78,180 L14,180 Z" />
+
+    <!-- Letter K: Inner berry-magenta fill -->
+    <path
+        android:fillColor="#B84C7B"
+        android:pathData="M14,14 L78,14 L78,84 L106,12 L162,24 L112,116 L154,166 L104,186 L78,144 L78,180 L14,180 Z" />
+
+    <!-- Digit 9: Outer magenta border (outer silhouette) -->
+    <path
+        android:fillColor="#B84C7B"
+        android:strokeColor="#A63E6B"
+        android:strokeWidth="12"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M216,12 C252,12 272,44 270,86 C268,128 248,162 224,184 L188,176 C202,158 210,144 214,132 C180,126 162,98 164,62 C166,28 186,12 216,12 Z" />
+
+    <!-- Digit 9: Crisp white inner outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M216,12 C252,12 272,44 270,86 C268,128 248,162 224,184 L188,176 C202,158 210,144 214,132 C180,126 162,98 164,62 C166,28 186,12 216,12 Z" />
+
+    <!-- Digit 9: Inner berry-magenta fill -->
+    <path
+        android:fillColor="#B84C7B"
+        android:pathData="M216,12 C252,12 272,44 270,86 C268,128 248,162 224,184 L188,176 C202,158 210,144 214,132 C180,126 162,98 164,62 C166,28 186,12 216,12 Z" />
+
+    <!-- Digit 9 counter cutout: Outer magenta rim + white stroke + warm white center -->
+    <path
+        android:fillColor="#FFFDF7"
+        android:strokeColor="#A63E6B"
+        android:strokeWidth="7"
+        android:pathData="M216,66 C228,66 234,76 233,88 C232,100 225,108 215,107 C204,106 198,96 199,84 C200,72 207,66 216,66 Z" />
+    <path
+        android:fillColor="#FFFDF7"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.5"
+        android:pathData="M216,66 C228,66 234,76 233,88 C232,100 225,108 215,107 C204,106 198,96 199,84 C200,72 207,66 216,66 Z" />
+</vector>

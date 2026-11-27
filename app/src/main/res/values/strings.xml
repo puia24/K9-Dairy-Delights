@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">K9 Dairy Delights</string>
+    <string name="store_tagline">Wholesale Shopkeeper Ordering Portal</string>
+    <string name="store_closed_banner">Store is currently closed. Ordering is paused.</string>
+    <string name="wholesale_label">Shopkeeper / Wholesale</string>
+    <string name="bulk_discount_applied">Bulk Discount Applied (₹%1$d/cup)!</string>
+    <string name="cod_notice">Payment must be handed over in full upon delivery.</string>
+    <string name="upi_copy_success">UPI ID copied to clipboard</string>
+    <string name="order_placed_title">Order Placed Successfully!</string>
+    <string name="send_via_whatsapp">Send Order via WhatsApp</string>
+    <string name="mark_cash_collected">Mark Cash Collected on Delivery</string>
+    <string name="admin_login_title">Staff &amp; Owner Access</string>
+    <string name="sign_in_google_title">Sign in to K9 Online Portal</string>
+    <string name="sign_in_google_subtitle">Sign in with Google to sync live stock, place wholesale orders from any phone, and track order updates in real time.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+</resources>

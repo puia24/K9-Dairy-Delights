@@ -1,0 +1,6 @@
+{
+  "name": "K9 Dairy Delights",
+  "description": "Mobile-first retail and wholesale ordering app for K9 Dairy Delights with dynamic bulk pricing, UPI QR and COD checkout, WhatsApp order sharing, and multi-role PIN admin management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

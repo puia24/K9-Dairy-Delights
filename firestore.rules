@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedOwner() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email.lower() == 'puia4mlbb@gmail.com';
+    }
+
+    function isInviteAuthorizedForCaller(invite, expectedRole) {
+      return invite.active == true &&
+             invite.role == expectedRole &&
+             (
+               (('allowedEmail' in invite) && invite.allowedEmail is string && invite.allowedEmail.size() > 0)
+                 ? (request.auth.token.email_verified == true &&
+                    request.auth.token.email.lower() == invite.allowedEmail.lower())
+                 : (
+                     invite.phoneNumber is string &&
+                     invite.phoneNumber.size() >= 10 &&
+                     !exists(/databases/$(database)/documents/shopkeepers/$(request.auth.uid))
+                   )
+             );
+    }
+
+    function hasValidTeamAccess(allowedRoles) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/team_access/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/team_access/$(request.auth.uid)).data.active == true &&
+             get(/databases/$(database)/documents/team_access/$(request.auth.uid)).data.role in allowedRoles &&
+             exists(/databases/$(database)/documents/team_invites/$(get(/databases/$(database)/documents/team_access/$(request.auth.uid)).data.accessKey)) &&
+             isInviteAuthorizedForCaller(
+               get(/databases/$(database)/documents/team_invites/$(get(/databases/$(database)/documents/team_access/$(request.auth.uid)).data.accessKey)).data,
+               get(/databases/$(database)/documents/team_access/$(request.auth.uid)).data.role
+             );
+    }
+
+    function isOwnerAdmin() {
+      return isBootstrappedOwner() || hasValidTeamAccess(['OWNER']);
+    }
+
+    function isTeamMember() {
+      return isBootstrappedOwner() || hasValidTeamAccess(['OWNER', 'STAFF']);
+    }
+
+    function isValidStoreConfig(data) {
+      return data.storeOpen is bool &&
+             data.bulkThreshold is int && data.bulkThreshold >= 1 && data.bulkThreshold <= 1000 &&
+             data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 100 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() <= 20 &&
+             data.minOrderValue is int && data.minOrderValue >= 0 && data.minOrderValue <= 100000 &&
+             data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 10000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.subtitle is string && data.subtitle.size() <= 140 &&
+             data.retailPrice is int && data.retailPrice >= 0 && data.retailPrice <= 10000 &&
+             data.wholesalePrice is int && data.wholesalePrice >= 0 && data.wholesalePrice <= 10000 &&
+             data.bulkDiscountPrice is int && data.bulkDiscountPrice >= 0 && data.bulkDiscountPrice <= 10000 &&
+             data.hasBulkDiscount is bool &&
+             data.inStock is bool &&
+             data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 100000 &&
+             data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 50 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidShopkeeper(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 10 && data.phoneNumber.size() <= 15 &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 100 &&
+             data.contactName is string && data.contactName.size() <= 80 &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 1 && data.deliveryAddress.size() <= 240 &&
+             data.locality is string && data.locality.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerType in ['WHOLESALE', 'RETAIL'] &&
+             data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+             data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 &&
+             data.deliveryAddress is string && data.deliveryAddress.size() >= 1 && data.deliveryAddress.size() <= 300 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map &&
+             data.subtotal is int && data.subtotal >= 0 && data.subtotal <= 1000000 &&
+             data.deliveryFee is int && data.deliveryFee >= 0 && data.deliveryFee <= 100000 &&
+             data.totalAmount is int && data.totalAmount >= 0 && data.totalAmount <= 1000000 &&
+             data.paymentMethod in ['UPI', 'COD'] &&
+             data.upiRefNumber is string && data.upiRefNumber.size() <= 100 &&
+             data.upiConfirmedCheck is bool &&
+             data.paymentStatus in ['UPI_VERIFY', 'COD_PENDING', 'PAID_CASH', 'PAID_UPI'] &&
+             (!('confirmedBy' in data) || (data.confirmedBy is string && data.confirmedBy.size() <= 100)) &&
+             (!('confirmedAt' in data) || (data.confirmedAt is timestamp && data.confirmedAt <= request.time)) &&
+             data.orderStatus in ['NEW', 'ACCEPTED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'REJECTED', 'CANCELLED'] &&
+             data.adminResponseNote is string && data.adminResponseNote.size() <= 300 &&
+             (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 100)) &&
+             (!('respondedBy' in data) || (data.respondedBy is string && data.respondedBy.size() <= 100)) &&
+             (!('respondedAt' in data) || (data.respondedAt is timestamp && data.respondedAt <= request.time)) &&
+             (!('stockRestored' in data) || data.stockRestored is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStaffMember(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 15 &&
+             data.pin is string && data.pin.size() >= 4 && data.pin.size() <= 6 &&
+             data.role in ['OWNER', 'STAFF'] &&
+             data.inviteHash is string && data.inviteHash.size() <= 128 &&
+             data.pinInviteHash is string && data.pinInviteHash.size() <= 128 &&
+             (!('allowedEmail' in data) || (data.allowedEmail is string && data.allowedEmail.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTeamInvite(data) {
+      return data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 15 &&
+             (!('allowedEmail' in data) || (data.allowedEmail is string && data.allowedEmail.size() <= 120)) &&
+             data.role in ['OWNER', 'STAFF'] &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTeamAccess(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.memberId is string && data.memberId.size() >= 1 && data.memberId.size() <= 128 &&
+             data.accessKey is string && data.accessKey.size() >= 1 && data.accessKey.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.role in ['OWNER', 'STAFF'] &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Store Configuration
+    match /store_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwnerAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['storeOpen', 'bulkThreshold', 'upiId', 'whatsappNumber', 'minOrderValue', 'deliveryFee', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['storeOpen', 'bulkThreshold', 'upiId', 'whatsappNumber', 'minOrderValue', 'deliveryFee', 'updatedAt']) &&
+                       isValidStoreConfig(incoming());
+      allow update: if isOwnerAdmin() &&
+                       isValidId(configId) &&
+                       isValidStoreConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['storeOpen', 'bulkThreshold', 'upiId', 'whatsappNumber', 'minOrderValue', 'deliveryFee', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Product Catalog & Live Stock
+    match /products/{productId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwnerAdmin() &&
+                       isValidId(productId) &&
+                       incoming().keys().hasAll(['name', 'subtitle', 'retailPrice', 'wholesalePrice', 'bulkDiscountPrice', 'hasBulkDiscount', 'inStock', 'stockQuantity', 'imageKey', 'sortOrder', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'subtitle', 'retailPrice', 'wholesalePrice', 'bulkDiscountPrice', 'hasBulkDiscount', 'inStock', 'stockQuantity', 'imageKey', 'sortOrder', 'updatedAt']) &&
+                       isValidProduct(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming()) && (
+                         (isOwnerAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'retailPrice', 'wholesalePrice', 'bulkDiscountPrice', 'hasBulkDiscount', 'inStock', 'stockQuantity', 'imageKey', 'sortOrder', 'updatedAt'])) ||
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stockQuantity', 'inStock', 'updatedAt']) &&
+                           incoming().stockQuantity >= 0 &&
+                           incoming().stockQuantity <= existing().stockQuantity
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    // 3. Private Shopkeeper Profiles (PII isolated per UID)
+    match /shopkeepers/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isTeamMember());
+      allow list: if isTeamMember();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'phoneNumber', 'shopName', 'contactName', 'deliveryAddress', 'locality', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'phoneNumber', 'shopName', 'contactName', 'deliveryAddress', 'locality', 'createdAt', 'updatedAt']) &&
+                       isValidShopkeeper(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidShopkeeper(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['phoneNumber', 'shopName', 'contactName', 'deliveryAddress', 'locality', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 4. Online Orders (Customer creates & lists own; Team views all, responds & confirms payment)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isTeamMember());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isTeamMember());
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().orderStatus == 'NEW' &&
+                       incoming().paymentStatus in ['UPI_VERIFY', 'COD_PENDING'] &&
+                       incoming().keys().hasAll(['userId', 'customerType', 'customerName', 'customerPhone', 'deliveryAddress', 'items', 'subtotal', 'deliveryFee', 'totalAmount', 'paymentMethod', 'upiRefNumber', 'upiConfirmedCheck', 'paymentStatus', 'orderStatus', 'adminResponseNote', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerType', 'customerName', 'customerPhone', 'deliveryAddress', 'items', 'subtotal', 'deliveryFee', 'totalAmount', 'paymentMethod', 'upiRefNumber', 'upiConfirmedCheck', 'paymentStatus', 'orderStatus', 'adminResponseNote', 'createdAt', 'updatedAt']) &&
+                       isValidOrder(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'confirmedBy', 'confirmedAt', 'orderStatus', 'adminResponseNote', 'estimatedDelivery', 'respondedBy', 'respondedAt', 'stockRestored', 'updatedAt']) && (
+                         isOwnerAdmin() || (
+                           isTeamMember() && (
+                             !('stockRestored' in incoming().diff(existing()).affectedKeys()) && (
+                               !('paymentStatus' in incoming().diff(existing()).affectedKeys()) ||
+                               (existing().paymentStatus == 'COD_PENDING' && incoming().paymentStatus == 'PAID_CASH')
+                             )
+                           )
+                         ) || (
+                           existing().userId == request.auth.uid &&
+                           existing().orderStatus in ['NEW', 'ACCEPTED'] &&
+                           !(existing().paymentStatus in ['PAID_CASH', 'PAID_UPI']) &&
+                           incoming().orderStatus == 'CANCELLED' &&
+                           incoming().paymentStatus == existing().paymentStatus &&
+                           (!('estimatedDelivery' in incoming()) || incoming().estimatedDelivery == '') &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'adminResponseNote', 'estimatedDelivery', 'respondedBy', 'respondedAt', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isOwnerAdmin() && isValidId(orderId);
+    }
+
+    // 5. Staff & Owner Roster (Owner Super Admin only)
+    match /staff_members/{memberId} {
+      allow get, list: if isOwnerAdmin();
+      allow create: if isOwnerAdmin() &&
+                       isValidId(memberId) &&
+                       incoming().keys().hasAll(['name', 'phoneNumber', 'pin', 'role', 'inviteHash', 'pinInviteHash', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'phoneNumber', 'pin', 'role', 'inviteHash', 'pinInviteHash', 'allowedEmail', 'createdAt', 'updatedAt']) &&
+                       isValidStaffMember(incoming());
+      allow update: if isOwnerAdmin() &&
+                       isValidId(memberId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidStaffMember(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phoneNumber', 'pin', 'role', 'inviteHash', 'pinInviteHash', 'allowedEmail', 'updatedAt']);
+      allow delete: if isOwnerAdmin() && isValidId(memberId);
+    }
+
+    // 6. Unlistable Team Claim Tickets (Hashed Mobile+PIN and/or Google Email restricted)
+    match /team_invites/{accessKey} {
+      allow get: if isSignedIn() && isValidId(accessKey);
+      allow list: if false;
+      allow create: if isOwnerAdmin() &&
+                       isValidId(accessKey) &&
+                       incoming().keys().hasAll(['memberId', 'name', 'phoneNumber', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['memberId', 'name', 'phoneNumber', 'allowedEmail', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidTeamInvite(incoming());
+      allow update: if isOwnerAdmin() &&
+                       isValidId(accessKey) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTeamInvite(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['memberId', 'name', 'phoneNumber', 'allowedEmail', 'role', 'active', 'updatedAt']);
+      allow delete: if isOwnerAdmin() && isValidId(accessKey);
+    }
+
+    // 7. Verified Team Access Sessions bound to Google UID
+    match /team_access/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isOwnerAdmin());
+      allow list: if isOwnerAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'memberId', 'accessKey', 'name', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'memberId', 'accessKey', 'name', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidTeamAccess(incoming()) && (
+                         isOwnerAdmin() || (
+                           request.auth.uid == userId &&
+                           incoming().userId == request.auth.uid &&
+                           exists(/databases/$(database)/documents/team_invites/$(incoming().accessKey)) &&
+                           isInviteAuthorizedForCaller(
+                             get(/databases/$(database)/documents/team_invites/$(incoming().accessKey)).data,
+                             incoming().role
+                           )
+                         )
+                       );
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTeamAccess(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['memberId', 'accessKey', 'name', 'role', 'active', 'updatedAt']) && (
+                         isOwnerAdmin() || (
+                           request.auth.uid == userId &&
+                           incoming().userId == existing().userId &&
+                           exists(/databases/$(database)/documents/team_invites/$(incoming().accessKey)) &&
+                           isInviteAuthorizedForCaller(
+                             get(/databases/$(database)/documents/team_invites/$(incoming().accessKey)).data,
+                             incoming().role
+                           )
+                         )
+                       );
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isOwnerAdmin());
+    }
+  }
+}

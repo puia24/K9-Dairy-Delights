@@ -13,4 +13,5 @@
     <string name="sign_in_google_title">Sign in to K9 Online Portal</string>
     <string name="sign_in_google_subtitle">Sign in with Google to sync live stock, place wholesale orders from any phone, and track order updates in real time.</string>
     <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="footer_powered_by">Powered by K9 Dairy Delights</string>
 </resources>

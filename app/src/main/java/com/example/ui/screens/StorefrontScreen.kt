@@ -57,7 +57,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.OrderEntity
@@ -446,7 +448,16 @@ fun StorefrontScreen(
                     }
 
                     item(span = { GridItemSpan(columns) }) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(id = R.string.footer_powered_by),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MutedBrownText.copy(alpha = 0.75f),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp)
+                                .testTag("storefront_footer_text")
+                        )
                     }
                 }
             }
